@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pong Game</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: black;
+            overflow: hidden;
+        }
+        canvas {
+            border: 1px solid white;
+        }
+        #score {
+            color: white;
+            position: absolute;
+            top: 10px;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div id="score">Left: 0 | Right: 0</div>
+    <canvas id="pong" width="800" height="400"></canvas>
+    <script>
+        const canvas = document.getElementById('pong');
+        const context = canvas.getContext('2d');
+
+        const paddleWidth = 10;
+        const paddleHeight = 100;
+        const ballSize = 10;
+
+        const user = { x: 0, y: canvas.height / 2 - paddleHeight / 2, width: paddleWidth, height: paddleHeight, color: 'white', score: 0 };
+        const computer = { x: canvas.width - paddleWidth, y: canvas.height / 2 - paddleHeight / 2, width: paddleWidth, height: paddleHeight, color: 'white', score: 0 };
+        const ball = { x: canvas.width / 2, y: canvas.height / 2, size: ballSize, speed: 5, velocityX: 5, velocityY: 5 };
+
+        function resetBall() {
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height / 2;
+            ball.velocityX = 5 * (Math.random() > 0.5 ? 1 : -1);
+            ball.velocityY = 5 * (Math.random() > 0.5 ? 1 : -1);
+        }
+
+        function drawRectangle(x, y, w, h, color) {
+            context.fillStyle = color;
+            context.fillRect(x, y, w, h);
+        }
+
+        function drawArc(x, y, size, color) {
+            context.fillStyle = color;
+            context.beginPath();
+            context.arc(x, y, size, 0, Math.PI * 2, false);
+            context.closePath();
+            context.fill();
+        }
+
+        function draw() {
+            drawRectangle(0, 0, canvas.width, canvas.height, 'black');
+            drawRectangle(user.x, user.y, user.width, user.height, user.color);
+            drawRectangle(computer.x, computer.y, computer.width, computer.height, computer.color);
+            drawArc(ball.x, ball.y, ball.size, 'white');
+            document.getElementById('score').innerText = `Left: ${user.score} | Right: ${computer.score}`;
+        }
+
+        function update() {
+            ball.x += ball.velocityX;
+            ball.y += ball.velocityY;
+
+            if (ball.y + ball.size >= canvas.height || ball.y - ball.size <= 0) {
+                ball.velocityY = -ball.velocityY;
+            }
+
+            let player = (ball.x < canvas.width / 2) ? user : computer;
+
+            if (collision(ball, player)) {
+                ball.velocityX = -ball.velocityX;
+                ball.x = player === user ? player.x + player.width : player.x - ball.size;
+            }
+
+            if (ball.x - ball.size < 0) {
+                computer.score++;
+                resetBall();
+            }
+            else if (ball.x + ball.size > canvas.width) {
+                user.score++;
+                resetBall();
+            }
+        }
+
+        function collision(ball, paddle) {
+            return ball.x + ball.size > paddle.x && ball.x - ball.size < paddle.x + paddle.width && ball.y + ball.size > paddle.y && ball.y - ball.size < paddle.y + paddle.height;
+        }
+
+        function computerMovement() {
+            if (ball.y < computer.y) {
+                computer.y -= 4;
+            } else {
+                computer.y += 4;
+            }
+        }
+
+        function movePaddle(event) {
+            const rect = canvas.getBoundingClientRect();
+            user.y = event.clientY - rect.top - user.height / 2;
+            user.y = Math.max(Math.min(user.y, canvas.height - user.height), 0);
+        }
+
+        document.addEventListener('mousemove', movePaddle);
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowUp' && user.y > 0) {
+                user.y -= 20;
+            } else if (event.key === 'ArrowDown' && user.y < canvas.height - user.height) {
+                user.y += 20;
+            }
+        });
+
+        function game() {
+            draw();
+            update();
+            computerMovement();
+            requestAnimationFrame(game);
+        }
+
+        resetBall();
+        game();
+    </script>
+</body>
+</html>
